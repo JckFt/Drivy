@@ -1,0 +1,9 @@
+# Artefatti di build (rigenerati da build.sh)
+Drivy.app/
+Drivy.zip
+
+# Intermedio per l'icona (si rigenera; resta Drivy.icns)
+Drivy.iconset/
+
+# macOS
+.DS_Store
