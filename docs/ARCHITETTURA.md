@@ -97,6 +97,14 @@ si mostra la versione verde; altrimenti la template.
 `--register-login` / `--unregister-login` per registrare dall'esterno quando si
 installa in `/Applications`.
 
+## Istanza singola
+
+All'avvio (in `main`, dopo `setActivationPolicy`) Drivy controlla con
+`NSRunningApplication.runningApplications(withBundleIdentifier: "com.jckft.drivy")`
+se un'altra copia è già in esecuzione; in tal caso porta avanti quella e fa
+`exit(0)`. Evita i doppioni quando esistono due bundle con lo stesso identificativo
+(es. `/Applications/Drivy.app` e la copia di build su `~/Desktop/Drivy`).
+
 ## Chiusura totale
 
 Tasto power → `NSApp.terminate(nil)` (termina anche il background).

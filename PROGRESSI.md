@@ -38,6 +38,9 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
   "Smonta tutti" chiede conferma con un pop-up che elenca i dischi.
 - Rimonta i dischi espulsi dal Finder ma ancora collegati (via `diskutil`).
 - Icona che sparisce senza dischi e ricompare da sola (app viva in background).
+- **Istanza singola**: se una copia di Drivy è già in esecuzione, un secondo avvio
+  (es. aprendo per sbaglio la copia sul Desktop oltre a quella in /Applications)
+  **esce subito da solo** → non restano mai due processi/icone.
 - **Menu col tasto destro** (o ctrl+click) sull'icona: scorciatoie senza aprire
   il popover, con **dicitura dinamica** — "Monta/Smonta **disco**" con 1 solo
   disco, "Monta/Smonta **tutti**" con 2+. Compaiono **solo le voci utilizzabili**
@@ -81,6 +84,7 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
 | Rilevazione muto/volume 0 | **CoreAudio/AudioToolbox**: default output device → `kAudioDevicePropertyMute` + `VirtualMainVolume` |
 | Notifiche | **UserNotifications** (`UNUserNotificationCenter`), autorizzazione richiesta all'avvio |
 | Menu tasto destro | `NSMenu.popUp` dal button; `sendAction(on: [.leftMouseUp, .rightMouseUp])` |
+| Istanza singola | all'avvio: `NSRunningApplication.runningApplications(withBundleIdentifier:)`; se ce n'è un'altra → `exit(0)` |
 | Preferenze | `UserDefaults` (chiavi `menuBarActivity`, `notifyUnmount`) |
 
 ### Dettagli chiave

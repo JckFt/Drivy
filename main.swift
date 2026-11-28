@@ -920,5 +920,16 @@ if CommandLine.arguments.contains("--register-login") || CommandLine.arguments.c
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
+
+// Istanza singola: se un'altra copia di Drivy è già in esecuzione (es. aperta per
+// sbaglio da un'altra cartella), questa esce subito così non restano due processi.
+let myPid = ProcessInfo.processInfo.processIdentifier
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: "com.jckft.drivy")
+    .filter { $0.processIdentifier != myPid }
+if !others.isEmpty {
+    others.first?.activate(options: [])
+    exit(0)
+}
+
 let controller = AppController()
 app.run()
