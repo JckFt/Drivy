@@ -22,9 +22,26 @@ Eventi in tempo reale (`DARegisterDiskAppeared/Disappeared/DescriptionChanged`),
 sessione su `DispatchQueue.main`. Si mostrano i volumi **montabili**, diversi da
 `EFI`, che siano **esterni** _oppure_ **rimovibili/espellibili**
 (`MediaRemovable`/`MediaEjectable`) — così comprende anche le **schede SD** nello
-slot integrato (che macOS marca come "interne") e le chiavette. Sono escluse le
-**immagini disco** (`DeviceProtocol == "Disk Image"`) e il disco interno del Mac
-(interno e non rimovibile). Stato montato = presenza di `VolumePath`.
+slot integrato (che macOS marca come "interne") e le chiavette. Esclusi:
+- le **immagini disco** (`DeviceProtocol == "Disk Image"`);
+- i volumi **non montati sotto `/Volumes`** — cioè volumi di sistema e **cryptex**
+  (es. "Metal Toolchain", montato sotto `/private/var/run/com.apple.security.cryptexd/…`);
+- il disco interno del Mac (interno e non rimovibile).
+
+Stato montato = presenza di `VolumePath`.
+
+**Categoria** (`VolumeInfo.isCard`): è "lettore SD interno" se il protocollo è
+`Secure Digital`, oppure se è interno + rimovibile/espellibile; altrimenti è un
+disco esterno (USB/Thunderbolt).
+
+## Sezioni del popover
+
+L'elenco è diviso in due gruppi: **Dischi esterni** (USB/Thunderbolt) e
+**Lettore SD**. Le intestazioni compaiono solo quando entrambi i gruppi hanno
+almeno un volume. Ogni sezione ha il proprio **Monta/Smonta tutti**, che agisce
+**solo su quel gruppo** (lo "Smonta tutti" dei dischi non tocca le schede). Il
+**menù rapido col tasto destro**, invece, ha un "Monta/Smonta tutti" **globale**
+(dischi + schede insieme).
 
 ## Monta / Smonta
 

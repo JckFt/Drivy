@@ -29,7 +29,15 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
 
 - Icona nella barra dei menu; clic → popover con l'elenco dei dischi esterni e dei
   supporti **rimovibili/espellibili** (incluse **schede SD**, anche nello slot
-  integrato, e chiavette USB). Escluse immagini disco `.dmg` e il disco interno.
+  integrato, e chiavette USB). Escluse immagini disco `.dmg`, il disco interno e i
+  **volumi di sistema/cryptex** (es. "Metal Toolchain": si mostra solo ciò che è
+  montato sotto `/Volumes`).
+- **Due sezioni** nel popover: **Dischi esterni** (USB/Thunderbolt) e **Lettore SD**
+  (slot interno). Intestazioni visibili solo quando entrambi i gruppi hanno volumi.
+  - "Monta/Smonta tutti" di **ogni sezione** agisce **solo su quel gruppo** (lo
+    "Smonta tutti" dei dischi non tocca le schede SD).
+  - Il "Monta/Smonta tutti" del **menù rapido (tasto destro)** è invece **globale**
+    (dischi + schede insieme).
 - Per ogni disco: glifo del disco, nome, spazio totale/libero, bottone Monta/Smonta.
 - Barra spazio occupato: verde <70%, giallo 70–89%, rosso ≥90%.
 - **Velocità I/O** sotto la barra: `R:` (azzurro) e `W:` (arancio) affiancate,
@@ -73,7 +81,8 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
 
 | Parte | Come |
 |---|---|
-| Elenco/eventi dischi | **DiskArbitration** (appeared/disappeared/descriptionChanged), su `DispatchQueue.main`. Filtro: montabile, non EFI, (esterno OPPURE rimovibile/espellibile), no immagini disco |
+| Elenco/eventi dischi | **DiskArbitration** (appeared/disappeared/descriptionChanged), su `DispatchQueue.main`. Filtro: montabile, non EFI, (esterno OPPURE rimovibile/espellibile), no immagini disco, no cryptex/sistema (solo mount sotto `/Volumes`) |
+| Categoria volume | `isCard`: lettore SD interno se protocollo `Secure Digital` o interno+rimovibile; altrimenti disco esterno. Due sezioni nel popover con bulk per gruppo |
 | Monta/Smonta | `/usr/sbin/diskutil mount|unmount` (come Utility Disco) |
 | Spazio disco | `URLResourceValues` (total/available) sul mount point |
 | Velocità I/O | **IOKit**: statistiche `IOBlockStorageDriver` → "Statistics" → "Bytes (Read)"/"Bytes (Write)", campionate ~1s, delta/tempo |

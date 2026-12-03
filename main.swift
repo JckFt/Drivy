@@ -27,6 +27,7 @@ struct VolumeInfo: Identifiable, Equatable {
     let mounted: Bool
     let totalBytes: Int64?
     let freeBytes: Int64?
+    let isCard: Bool          // true = lettore SD interno; false = disco esterno (USB/Thunderbolt)
 
     var usedFraction: Double? {
         guard mounted, let t = totalBytes, t > 0, let f = freeBytes else { return nil }
@@ -328,11 +329,47 @@ struct ContentView: View {
     @ObservedObject var login: LoginItem
     @ObservedObject var prefs: Prefs
     var onToggle: (String) -> Void
-    var onMountAll: () -> Void
-    var onUnmountAll: () -> Void
+    var onMountVolumes: ([String]) -> Void
+    var onUnmountVolumes: ([String], String) -> Void
     var onQuit: () -> Void
 
     @State private var showOptions = false
+
+    // Una sezione (titolo opzionale + righe + Monta/Smonta tutti del gruppo)
+    @ViewBuilder
+    private func groupSection(title: String?, volumes: [VolumeInfo], unmountLabel: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                Text(title.uppercased())
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.secondary)
+            }
+            ForEach(volumes) { v in
+                VolumeRow(v: v, activity: store.activity[v.id], onToggle: onToggle)
+            }
+            if volumes.count >= 2 {
+                let mountedCount = volumes.filter { $0.mounted }.count
+                let unmountedCount = volumes.count - mountedCount
+                HStack(spacing: 8) {
+                    if unmountedCount >= 1 {
+                        Button { onMountVolumes(volumes.map { $0.id }) } label: {
+                            Label("Monta tutti", systemImage: "arrow.down.circle")
+                                .font(.system(size: 12, weight: .medium))
+                                .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        }.buttonStyle(.bordered)
+                    }
+                    if mountedCount >= 1 {
+                        Button { onUnmountVolumes(volumes.map { $0.id }, unmountLabel) } label: {
+                            Label("Smonta tutti", systemImage: "eject")
+                                .font(.system(size: 12, weight: .medium))
+                                .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        }.buttonStyle(.bordered)
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -346,40 +383,26 @@ struct ContentView: View {
             Divider()
 
             if store.volumes.isEmpty {
-                Text("Nessun disco esterno collegato")
+                Text("Nessun disco o scheda collegati")
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 26)
             } else {
-                VStack(spacing: 12) {
-                    ForEach(store.volumes) { v in
-                        VolumeRow(v: v, activity: store.activity[v.id], onToggle: onToggle)
+                let disks = store.volumes.filter { !$0.isCard }
+                let cards = store.volumes.filter { $0.isCard }
+                let showHeaders = !disks.isEmpty && !cards.isEmpty
+                VStack(alignment: .leading, spacing: 16) {
+                    if !disks.isEmpty {
+                        groupSection(title: showHeaders ? "Dischi esterni" : nil,
+                                     volumes: disks, unmountLabel: "i dischi esterni")
+                    }
+                    if !cards.isEmpty {
+                        groupSection(title: showHeaders ? "Lettore SD" : nil,
+                                     volumes: cards, unmountLabel: "le schede SD")
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
-            }
-
-            if store.volumes.count >= 2 {
-                let mountedCount = store.volumes.filter { $0.mounted }.count
-                let unmountedCount = store.volumes.count - mountedCount
-                HStack(spacing: 8) {
-                    if unmountedCount >= 1 {
-                        Button(action: onMountAll) {
-                            Label("Monta tutti", systemImage: "arrow.down.circle")
-                                .font(.system(size: 12, weight: .medium))
-                                .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        }.buttonStyle(.bordered)
-                    }
-                    if mountedCount >= 1 {
-                        Button(action: onUnmountAll) {
-                            Label("Smonta tutti", systemImage: "eject")
-                                .font(.system(size: 12, weight: .medium))
-                                .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        }.buttonStyle(.bordered)
-                    }
-                }
-                .padding(.horizontal, 14).padding(.bottom, 10)
             }
 
             Divider()
@@ -558,8 +581,8 @@ final class AppController: NSObject, NSPopoverDelegate {
         let hosting = NSHostingController(rootView: ContentView(
             store: store, login: login, prefs: prefs,
             onToggle: { [weak self] bsd in self?.toggle(bsd) },
-            onMountAll: { [weak self] in self?.mountAll() },
-            onUnmountAll: { [weak self] in self?.unmountAll() },
+            onMountVolumes: { [weak self] ids in self?.mountVolumes(ids) },
+            onUnmountVolumes: { [weak self] ids, label in self?.unmountVolumes(ids, label: label) },
             onQuit: { NSApp.terminate(nil) }
         ))
         if #available(macOS 13.0, *) { hosting.sizingOptions = [.preferredContentSize] }
@@ -611,15 +634,22 @@ final class AppController: NSObject, NSPopoverDelegate {
         var name = (desc[kDADiskDescriptionVolumeNameKey] as? String) ?? bsd
         if name.isEmpty { name = bsd }
         if name == "EFI" { return nil }
-        let mounted = desc[kDADiskDescriptionVolumePathKey] != nil
+        let mountURL = desc[kDADiskDescriptionVolumePathKey] as? URL
+        // Escludo volumi di sistema / cryptex (es. "Metal Toolchain"): i supporti veri
+        // (dischi, schede) sono montati sotto /Volumes; i cryptex stanno altrove.
+        if let p = mountURL?.path, !(p == "/Volumes" || p.hasPrefix("/Volumes/")) { return nil }
+        let mounted = mountURL != nil
         var total: Int64? = nil, free: Int64? = nil
-        if mounted, let url = desc[kDADiskDescriptionVolumePathKey] as? URL,
+        if let url = mountURL,
            let vals = try? url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]) {
             if let t = vals.volumeTotalCapacity { total = Int64(t) }
             if let f = vals.volumeAvailableCapacity { free = Int64(f) }
         }
         if total == nil, let sz = desc[kDADiskDescriptionMediaSizeKey] as? NSNumber { total = sz.int64Value }
-        return VolumeInfo(id: bsd, name: name, mounted: mounted, totalBytes: total, freeBytes: free)
+        // Lettore SD interno = protocollo "Secure Digital", oppure interno + rimovibile/espellibile
+        let isCard = proto == "Secure Digital" || (isInternal && (removable || ejectable))
+        return VolumeInfo(id: bsd, name: name, mounted: mounted, totalBytes: total,
+                          freeBytes: free, isCard: isCard)
     }
 
     private func rebuild() {
@@ -649,19 +679,24 @@ final class AppController: NSObject, NSPopoverDelegate {
         }
     }
 
-    private func mountAll() {
-        for v in store.volumes where !v.mounted {
-            runDiskutil(["mount", v.id]) { [weak self] status, output in
+    // Menù rapido (tasto destro): agiscono su TUTTO (dischi + schede)
+    private func mountAll() { mountVolumes(store.volumes.map { $0.id }) }
+    private func unmountAll() { unmountVolumes(store.volumes.map { $0.id }, label: "tutti i volumi") }
+
+    private func mountVolumes(_ ids: [String]) {
+        for id in ids {
+            guard let v = store.volumes.first(where: { $0.id == id }), !v.mounted else { continue }
+            runDiskutil(["mount", id]) { [weak self] status, output in
                 if status != 0 { self?.showError(action: "montare", output: output) }
             }
         }
     }
 
-    private func unmountAll() {
-        let mounted = store.volumes.filter { $0.mounted }
+    private func unmountVolumes(_ ids: [String], label: String) {
+        let mounted = store.volumes.filter { ids.contains($0.id) && $0.mounted }
         guard !mounted.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Smontare tutti i dischi?"
+        alert.messageText = "Smontare \(label)?"
         alert.informativeText = "Verranno smontati \(mounted.count) volumi:\n" +
             mounted.map { "• \($0.name)" }.joined(separator: "\n")
         alert.alertStyle = .warning
