@@ -52,8 +52,10 @@ chiede conferma con `NSAlert` prima di procedere.
 ## Menu col tasto destro
 
 Il button della barra dei menu usa `sendAction(on: [.leftMouseUp, .rightMouseUp])`:
-clic sinistro → popover; clic destro (o ctrl+click) → `NSMenu.popUp` con voci
-rapide a **dicitura dinamica** ("disco" se c'è 1 solo volume, "tutti" se 2+).
+clic sinistro → popover; clic destro (o ctrl+click) → menu nativo della barra
+(`statusItem.menu` assegnato al volo + `button.performClick`, poi rimesso a `nil`),
+così scende dritto sotto l'icona senza frecce di scorrimento. Voci rapide a
+**dicitura dinamica** ("disco" se c'è 1 solo volume, "tutti" se 2+).
 Si aggiungono **solo le voci utilizzabili** (Monta solo se c'è un volume smontato,
 Smonta solo se ce n'è uno montato): niente item disabilitati. In fondo "Apri
 Drivy" ed "Esci da Drivy".

@@ -549,7 +549,11 @@ final class AppController: NSObject, NSPopoverDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
+        // Lo mostro come un vero menu della barra dei menu: scende dritto sotto
+        // l'icona, tutto visibile, senza frecce di scorrimento né spostamenti.
+        statusItem.menu = menu
+        button.performClick(nil)
+        statusItem.menu = nil
     }
 
     @objc private func menuMount() { mountAll() }
