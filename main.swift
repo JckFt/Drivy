@@ -526,20 +526,19 @@ final class AppController: NSObject, NSPopoverDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        // Mostro solo le voci davvero utilizzabili (niente righe grigie "a gradino")
-        if unmountedCount >= 1 {
-            let mountItem = NSMenuItem(title: "Monta \(suffix)", action: #selector(menuMount), keyEquivalent: "")
-            mountItem.target = self
-            menu.addItem(mountItem)
-        }
-        if mountedCount >= 1 {
-            let unmountItem = NSMenuItem(title: "Smonta \(suffix)", action: #selector(menuUnmount), keyEquivalent: "")
-            unmountItem.target = self
-            menu.addItem(unmountItem)
-        }
-        if unmountedCount >= 1 || mountedCount >= 1 {
-            menu.addItem(.separator())
-        }
+        // Mostro sempre entrambe le voci; quella senza nulla da fare resta grigia
+        // (non cliccabile). Così il menu ha altezza costante, niente salti.
+        let mountItem = NSMenuItem(title: "Monta \(suffix)", action: #selector(menuMount), keyEquivalent: "")
+        mountItem.target = self
+        mountItem.isEnabled = unmountedCount >= 1
+        menu.addItem(mountItem)
+
+        let unmountItem = NSMenuItem(title: "Smonta \(suffix)", action: #selector(menuUnmount), keyEquivalent: "")
+        unmountItem.target = self
+        unmountItem.isEnabled = mountedCount >= 1
+        menu.addItem(unmountItem)
+
+        menu.addItem(.separator())
 
         let openItem = NSMenuItem(title: "Apri Drivy", action: #selector(menuOpen), keyEquivalent: "")
         openItem.target = self

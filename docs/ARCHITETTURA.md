@@ -56,9 +56,10 @@ clic sinistro → popover; clic destro (o ctrl+click) → menu nativo della barr
 (`statusItem.menu` assegnato al volo + `button.performClick`, poi rimesso a `nil`),
 così scende dritto sotto l'icona senza frecce di scorrimento. Voci rapide a
 **dicitura dinamica** ("disco" se c'è 1 solo volume, "tutti" se 2+).
-Si aggiungono **solo le voci utilizzabili** (Monta solo se c'è un volume smontato,
-Smonta solo se ce n'è uno montato): niente item disabilitati. In fondo "Apri
-Drivy" ed "Esci da Drivy".
+Le voci "Monta…" e "Smonta…" sono **sempre presenti**; quella senza nulla da fare
+resta **disabilitata/grigia** (`isEnabled = false`, con `autoenablesItems = false`),
+così il menu ha altezza costante e voci sempre nella stessa posizione. In fondo
+"Apri Drivy" ed "Esci da Drivy".
 
 ## Feedback di smontaggio
 
