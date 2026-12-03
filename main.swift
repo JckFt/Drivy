@@ -599,7 +599,15 @@ final class AppController: NSObject, NSPopoverDelegate {
         let mountable = (desc[kDADiskDescriptionVolumeMountableKey] as? Bool) ?? false
         guard mountable else { return nil }
         let isInternal = (desc[kDADiskDescriptionDeviceInternalKey] as? Bool) ?? true
-        guard !isInternal else { return nil }
+        let removable = (desc[kDADiskDescriptionMediaRemovableKey] as? Bool) ?? false
+        let ejectable = (desc[kDADiskDescriptionMediaEjectableKey] as? Bool) ?? false
+        let proto = (desc[kDADiskDescriptionDeviceProtocolKey] as? String) ?? ""
+        // Escludo le immagini disco (.dmg)
+        if proto == "Disk Image" { return nil }
+        // Mostro i supporti esterni OPPURE rimovibili/espellibili (schede SD, chiavette…),
+        // anche quando il lettore risulta "interno" (es. slot SD integrato).
+        // Resta escluso il disco interno del Mac (interno e non rimovibile).
+        guard !isInternal || removable || ejectable else { return nil }
         var name = (desc[kDADiskDescriptionVolumeNameKey] as? String) ?? bsd
         if name.isEmpty { name = bsd }
         if name == "EFI" { return nil }

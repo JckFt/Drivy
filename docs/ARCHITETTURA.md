@@ -19,8 +19,12 @@ dentro un popover agganciato all'icona della barra dei menu. Tutto in `main.swif
 ## Dischi: DiskArbitration
 
 Eventi in tempo reale (`DARegisterDiskAppeared/Disappeared/DescriptionChanged`),
-sessione su `DispatchQueue.main`. Si mostrano solo volumi **montabili**, **esterni**,
-diversi da `EFI`. Stato montato = presenza di `VolumePath`.
+sessione su `DispatchQueue.main`. Si mostrano i volumi **montabili**, diversi da
+`EFI`, che siano **esterni** _oppure_ **rimovibili/espellibili**
+(`MediaRemovable`/`MediaEjectable`) — così comprende anche le **schede SD** nello
+slot integrato (che macOS marca come "interne") e le chiavette. Sono escluse le
+**immagini disco** (`DeviceProtocol == "Disk Image"`) e il disco interno del Mac
+(interno e non rimovibile). Stato montato = presenza di `VolumePath`.
 
 ## Monta / Smonta
 

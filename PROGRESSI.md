@@ -27,7 +27,9 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
 
 ## Funzionalità attuali
 
-- Icona nella barra dei menu; clic → popover con l'elenco dei dischi esterni.
+- Icona nella barra dei menu; clic → popover con l'elenco dei dischi esterni e dei
+  supporti **rimovibili/espellibili** (incluse **schede SD**, anche nello slot
+  integrato, e chiavette USB). Escluse immagini disco `.dmg` e il disco interno.
 - Per ogni disco: glifo del disco, nome, spazio totale/libero, bottone Monta/Smonta.
 - Barra spazio occupato: verde <70%, giallo 70–89%, rosso ≥90%.
 - **Velocità I/O** sotto la barra: `R:` (azzurro) e `W:` (arancio) affiancate,
@@ -71,7 +73,7 @@ problema di espellere dischi per errore: Drivy li rimonta con un click.
 
 | Parte | Come |
 |---|---|
-| Elenco/eventi dischi | **DiskArbitration** (appeared/disappeared/descriptionChanged), su `DispatchQueue.main` |
+| Elenco/eventi dischi | **DiskArbitration** (appeared/disappeared/descriptionChanged), su `DispatchQueue.main`. Filtro: montabile, non EFI, (esterno OPPURE rimovibile/espellibile), no immagini disco |
 | Monta/Smonta | `/usr/sbin/diskutil mount|unmount` (come Utility Disco) |
 | Spazio disco | `URLResourceValues` (total/available) sul mount point |
 | Velocità I/O | **IOKit**: statistiche `IOBlockStorageDriver` → "Statistics" → "Bytes (Read)"/"Bytes (Write)", campionate ~1s, delta/tempo |
