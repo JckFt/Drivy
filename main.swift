@@ -10,6 +10,11 @@ import AudioToolbox
 // Soglia (byte/s) sotto la quale consideriamo il disco "a riposo"
 let ioActiveThreshold: Double = 300_000
 
+// Lingua dell'interfaccia: italiano se il Mac è impostato in italiano,
+// altrimenti inglese.
+let appIsItalian: Bool = (Locale.preferredLanguages.first?.hasPrefix("it")) ?? false
+@inline(__always) func T(_ it: String, _ en: String) -> String { appIsItalian ? it : en }
+
 func fmtSpeed(_ bps: Double) -> String {
     if bps >= 1_000_000 {
         let mb = bps / 1_000_000
@@ -39,11 +44,14 @@ struct VolumeInfo: Identifiable, Equatable {
         fmt.countStyle = .file
         if mounted, let t = totalBytes, let f = freeBytes {
             let pct = Int(round((usedFraction ?? 0) * 100))
-            return "\(fmt.string(fromByteCount: f)) liberi di \(fmt.string(fromByteCount: t)) · \(pct)% usato"
+            return appIsItalian
+                ? "\(fmt.string(fromByteCount: f)) liberi di \(fmt.string(fromByteCount: t)) · \(pct)% usato"
+                : "\(fmt.string(fromByteCount: f)) free of \(fmt.string(fromByteCount: t)) · \(pct)% used"
         } else if let t = totalBytes {
-            return "Smontato · \(fmt.string(fromByteCount: t)) totali"
+            return T("Smontato · \(fmt.string(fromByteCount: t)) totali",
+                     "Unmounted · \(fmt.string(fromByteCount: t)) total")
         } else {
-            return "Smontato"
+            return T("Smontato", "Unmounted")
         }
     }
 
@@ -284,7 +292,7 @@ struct VolumeRow: View {
 
                 Spacer(minLength: 6)
 
-                Button(v.mounted ? "Smonta" : "Monta") { onToggle(v.id) }
+                Button(v.mounted ? T("Smonta", "Unmount") : T("Monta", "Mount")) { onToggle(v.id) }
                     .controlSize(.small)
             }
 
@@ -353,14 +361,14 @@ struct ContentView: View {
                 HStack(spacing: 8) {
                     if unmountedCount >= 1 {
                         Button { onMountVolumes(volumes.map { $0.id }) } label: {
-                            Label("Monta tutti", systemImage: "arrow.down.circle")
+                            Label(T("Monta tutti", "Mount all"), systemImage: "arrow.down.circle")
                                 .font(.system(size: 12, weight: .medium))
                                 .frame(maxWidth: .infinity).padding(.vertical, 5)
                         }.buttonStyle(.bordered)
                     }
                     if mountedCount >= 1 {
                         Button { onUnmountVolumes(volumes.map { $0.id }, unmountLabel) } label: {
-                            Label("Smonta tutti", systemImage: "eject")
+                            Label(T("Smonta tutti", "Unmount all"), systemImage: "eject")
                                 .font(.system(size: 12, weight: .medium))
                                 .frame(maxWidth: .infinity).padding(.vertical, 5)
                         }.buttonStyle(.bordered)
@@ -383,7 +391,7 @@ struct ContentView: View {
             Divider()
 
             if store.volumes.isEmpty {
-                Text("Nessun disco o scheda collegati")
+                Text(T("Nessun disco o scheda collegati", "No drives or cards connected"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -394,12 +402,12 @@ struct ContentView: View {
                 let showHeaders = !disks.isEmpty && !cards.isEmpty
                 VStack(alignment: .leading, spacing: 16) {
                     if !disks.isEmpty {
-                        groupSection(title: showHeaders ? "Dischi esterni" : nil,
-                                     volumes: disks, unmountLabel: "i dischi esterni")
+                        groupSection(title: showHeaders ? T("Dischi esterni", "External drives") : nil,
+                                     volumes: disks, unmountLabel: T("i dischi esterni", "the external drives"))
                     }
                     if !cards.isEmpty {
-                        groupSection(title: showHeaders ? "Lettore SD" : nil,
-                                     volumes: cards, unmountLabel: "le schede SD")
+                        groupSection(title: showHeaders ? T("Lettore SD", "SD card reader") : nil,
+                                     volumes: cards, unmountLabel: T("le schede SD", "the SD cards"))
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
@@ -416,7 +424,7 @@ struct ContentView: View {
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 10, weight: .semibold))
                                 .rotationEffect(.degrees(showOptions ? 90 : 0))
-                            Text("Opzioni").font(.system(size: 12))
+                            Text(T("Opzioni", "Options")).font(.system(size: 12))
                         }
                         .contentShape(Rectangle())
                     }
@@ -428,20 +436,21 @@ struct ContentView: View {
                         Image(systemName: "power").font(.system(size: 13, weight: .semibold))
                     }
                     .buttonStyle(.borderless)
-                    .help("Chiudi completamente l'app e termina il processo in background")
+                    .help(T("Chiudi completamente l'app e termina il processo in background",
+                            "Quit the app completely and end the background process"))
                 }
 
                 if showOptions {
                     VStack(alignment: .leading, spacing: 6) {
-                        Toggle("Apri al login", isOn: Binding(
+                        Toggle(T("Apri al login", "Open at login"), isOn: Binding(
                             get: { login.enabled }, set: { login.setEnabled($0) }
                         ))
                         .toggleStyle(.checkbox).font(.system(size: 12))
 
-                        Toggle("Attività nella barra dei menu", isOn: $prefs.menuBarActivity)
+                        Toggle(T("Attività nella barra dei menu", "Show activity in the menu bar"), isOn: $prefs.menuBarActivity)
                             .toggleStyle(.checkbox).font(.system(size: 12))
 
-                        Toggle("Notifiche di smontaggio", isOn: $prefs.notifyUnmount)
+                        Toggle(T("Notifiche di smontaggio", "Unmount notifications"), isOn: $prefs.notifyUnmount)
                             .toggleStyle(.checkbox).font(.system(size: 12))
                     }
                     .padding(.leading, 15)
@@ -521,30 +530,31 @@ final class AppController: NSObject, NSPopoverDelegate {
         let count = store.volumes.count
         let mountedCount = store.volumes.filter { $0.mounted }.count
         let unmountedCount = count - mountedCount
-        let suffix = count <= 1 ? "disco" : "tutti"
+        let mountTitle = count <= 1 ? T("Monta disco", "Mount drive") : T("Monta tutti", "Mount all")
+        let unmountTitle = count <= 1 ? T("Smonta disco", "Unmount drive") : T("Smonta tutti", "Unmount all")
 
         let menu = NSMenu()
         menu.autoenablesItems = false
 
         // Mostro sempre entrambe le voci; quella senza nulla da fare resta grigia
         // (non cliccabile). Così il menu ha altezza costante, niente salti.
-        let mountItem = NSMenuItem(title: "Monta \(suffix)", action: #selector(menuMount), keyEquivalent: "")
+        let mountItem = NSMenuItem(title: mountTitle, action: #selector(menuMount), keyEquivalent: "")
         mountItem.target = self
         mountItem.isEnabled = unmountedCount >= 1
         menu.addItem(mountItem)
 
-        let unmountItem = NSMenuItem(title: "Smonta \(suffix)", action: #selector(menuUnmount), keyEquivalent: "")
+        let unmountItem = NSMenuItem(title: unmountTitle, action: #selector(menuUnmount), keyEquivalent: "")
         unmountItem.target = self
         unmountItem.isEnabled = mountedCount >= 1
         menu.addItem(unmountItem)
 
         menu.addItem(.separator())
 
-        let openItem = NSMenuItem(title: "Apri Drivy", action: #selector(menuOpen), keyEquivalent: "")
+        let openItem = NSMenuItem(title: T("Apri Drivy", "Open Drivy"), action: #selector(menuOpen), keyEquivalent: "")
         openItem.target = self
         menu.addItem(openItem)
 
-        let quitItem = NSMenuItem(title: "Esci da Drivy", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: T("Esci da Drivy", "Quit Drivy"), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -677,20 +687,20 @@ final class AppController: NSObject, NSPopoverDelegate {
                 self.playFailSound()
                 self.reportUnmountFailures([(bsd: bsd, name: name)])
             } else {
-                self.showError(action: "montare", output: output)
+                self.showError(action: T("montare", "mount"), output: output)
             }
         }
     }
 
     // Menù rapido (tasto destro): agiscono su TUTTO (dischi + schede)
     private func mountAll() { mountVolumes(store.volumes.map { $0.id }) }
-    private func unmountAll() { unmountVolumes(store.volumes.map { $0.id }, label: "tutti i volumi") }
+    private func unmountAll() { unmountVolumes(store.volumes.map { $0.id }, label: T("tutti i volumi", "all volumes")) }
 
     private func mountVolumes(_ ids: [String]) {
         for id in ids {
             guard let v = store.volumes.first(where: { $0.id == id }), !v.mounted else { continue }
             runDiskutil(["mount", id]) { [weak self] status, output in
-                if status != 0 { self?.showError(action: "montare", output: output) }
+                if status != 0 { self?.showError(action: T("montare", "mount"), output: output) }
             }
         }
     }
@@ -699,12 +709,14 @@ final class AppController: NSObject, NSPopoverDelegate {
         let mounted = store.volumes.filter { ids.contains($0.id) && $0.mounted }
         guard !mounted.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Smontare \(label)?"
-        alert.informativeText = "Verranno smontati \(mounted.count) volumi:\n" +
+        alert.messageText = T("Smontare \(label)?", "Unmount \(label)?")
+        alert.informativeText = (appIsItalian
+            ? "Verranno smontati \(mounted.count) volumi:\n"
+            : "\(mounted.count) volumes will be unmounted:\n") +
             mounted.map { "• \($0.name)" }.joined(separator: "\n")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Smonta tutti")
-        alert.addButton(withTitle: "Annulla")
+        alert.addButton(withTitle: T("Smonta tutti", "Unmount all"))
+        alert.addButton(withTitle: T("Annulla", "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         unmountBatch(mounted.map { (bsd: $0.id, name: $0.name) })
@@ -739,10 +751,12 @@ final class AppController: NSObject, NSPopoverDelegate {
     private func unmountFeedback(names: [String]) {
         playDoneSound()
         if prefs.notifyUnmount && systemOutputIsSilent() {
-            let title = names.count <= 1 ? "Disco smontato" : "Dischi smontati"
+            let title = names.count <= 1 ? T("Disco smontato", "Drive unmounted") : T("Dischi smontati", "Drives unmounted")
             let body = names.count <= 1
-                ? "\(names.first ?? "Disco") smontato. Puoi scollegarlo."
-                : "Smontati \(names.count) dischi. Puoi scollegarli."
+                ? T("\(names.first ?? "Disco") smontato. Puoi scollegarlo.",
+                    "\(names.first ?? "Drive") unmounted. You can disconnect it.")
+                : T("Smontati \(names.count) dischi. Puoi scollegarli.",
+                    "\(names.count) drives unmounted. You can disconnect them.")
             postUnmountNotification(title: title, body: body)
         }
     }
@@ -799,21 +813,24 @@ final class AppController: NSObject, NSPopoverDelegate {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = failures.count == 1
-            ? "«\(failures[0].name)» non è stato smontato"
-            : "\(failures.count) dischi non sono stati smontati"
+            ? T("«\(failures[0].name)» non è stato smontato", "“\(failures[0].name)” could not be unmounted")
+            : T("\(failures.count) dischi non sono stati smontati", "\(failures.count) drives could not be unmounted")
         var body: [String] = []
         for d in detail {
             if d.apps.isEmpty {
-                body.append("• \(d.name): occupato (nessuna app identificata)")
+                body.append(T("• \(d.name): occupato (nessuna app identificata)",
+                              "• \(d.name): in use (no app identified)"))
             } else {
-                body.append("• \(d.name) — in uso da: \(d.apps.joined(separator: ", "))")
+                body.append(T("• \(d.name) — in uso da: \(d.apps.joined(separator: ", "))",
+                              "• \(d.name) — in use by: \(d.apps.joined(separator: ", "))"))
             }
         }
         body.append("")
-        body.append("Chiudi le app elencate (o termina le operazioni in corso) e riprova. Non scollegare questi dischi finché non risultano smontati.")
+        body.append(T("Chiudi le app elencate (o termina le operazioni in corso) e riprova. Non scollegare questi dischi finché non risultano smontati.",
+                      "Close the listed apps (or finish any operations in progress) and try again. Don’t disconnect these drives until they are unmounted."))
         alert.informativeText = body.joined(separator: "\n")
-        alert.addButton(withTitle: "Riprova")
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: T("Riprova", "Retry"))
+        alert.addButton(withTitle: T("OK", "OK"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
             unmountBatch(failures)
@@ -881,7 +898,7 @@ final class AppController: NSObject, NSPopoverDelegate {
 
     private func showError(action: String, output: String) {
         let alert = NSAlert()
-        alert.messageText = "Impossibile \(action) il volume"
+        alert.messageText = T("Impossibile \(action) il volume", "Couldn't \(action) the volume")
         alert.informativeText = output.trimmingCharacters(in: .whitespacesAndNewlines)
         alert.alertStyle = .warning
         alert.runModal()

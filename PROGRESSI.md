@@ -1,6 +1,6 @@
 # Drivy — Diario di lavorazione
 
-_Ultimo aggiornamento: 27 novembre 2026_
+_Ultimo aggiornamento: 27 dicembre 2026_
 
 Diario completo del progetto: serve ad avere tutto in un posto e a poter tornare
 indietro se qualcosa va storto. **Va tenuto sempre aggiornato ad ogni modifica.**
@@ -183,6 +183,22 @@ installazione. Questo diario elenca ogni funzione e dove sta.
 - Aggiunta **licenza MIT** (`LICENSE`, © 2026 Giacomo Cordisco) + sezione License nel README.
 - Impostati **descrizione** e **topic** del repo su GitHub.
 
+## Localizzazione IT/EN (27/12/2026)
+
+- Interfaccia ora **bilingue**: italiano se il Mac è impostato in italiano,
+  **inglese** in tutti gli altri casi. La scelta è automatica in base a
+  `Locale.preferredLanguages.first` (prefisso `it`).
+- In `main.swift`: aggiunto helper globale `appIsItalian` + funzione
+  `T(_ it:, _ en:)` che restituisce la stringa nella lingua giusta.
+- Tradotte **tutte** le stringhe visibili: popover (nomi, dettagli spazio/%,
+  Monta/Smonta, Monta tutti/Smonta tutti, intestazioni Dischi esterni / Lettore
+  SD, Opzioni, i tre toggle, "Nessun disco collegato"), menu col tasto destro
+  (Monta/Smonta disco/tutti, Apri/Esci da Drivy), alert di conferma smontaggio,
+  notifiche di smontaggio, finestra di errore "non smontato" (app che occupano),
+  errori di montaggio.
+- Così gli screenshot inglesi della pagina GitHub corrispondono all'app reale
+  su un Mac non in italiano.
+
 ## Possibili prossimi passi
 
 - [ ] "Espelli (spegni)" oltre a "Smonta".
@@ -191,4 +207,3 @@ installazione. Questo diario elenca ogni funzione e dove sta.
 - [ ] Soglie colori personalizzabili.
 - [ ] Click sul nome → apri nel Finder.
 - [ ] Scorciatoia da tastiera globale.
-- [ ] Localizzazione.
