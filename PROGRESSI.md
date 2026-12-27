@@ -199,6 +199,14 @@ installazione. Questo diario elenca ogni funzione e dove sta.
 - Così gli screenshot inglesi della pagina GitHub corrispondono all'app reale
   su un Mac non in italiano.
 
+## Release v1.0 (27/12/2026)
+
+- Creato tag **`v1.0`** (annotato) e pushato su GitHub.
+- Pubblicata la **release "Drivy v1.0"** su GitHub (badge *Latest*), con note di
+  rilascio in inglese (highlights, requisiti, istruzioni di installazione).
+- Allegato il binario **`Drivy-v1.0.zip`** (app compilata, firma ad-hoc) come
+  asset scaricabile della release.
+
 ## Possibili prossimi passi
 
 - [ ] "Espelli (spegni)" oltre a "Smonta".
