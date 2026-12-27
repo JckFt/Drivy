@@ -170,6 +170,17 @@ installazione. Questo diario elenca ogni funzione e dove sta.
   a "lavoro parziale". Fallimento → suono **Basso** + finestra che dice quale disco
   e quali app lo occupano, così si sa cosa chiudere prima di riprovare.
 
+## Pagina GitHub pubblica (27/12/2026)
+
+- Riscritto **README.md** in **inglese** per il pubblico internazionale: descrizione
+  chiara, elenco completo delle funzioni, requisiti, installazione (tasto destro →
+  Apri per Gatekeeper), build da sorgente, come funziona, nota che l'interfaccia
+  dell'app è in italiano mentre gli screenshot mostrano un mock inglese.
+- Creati 3 **screenshot mockup** puliti (stile popover macOS scuro), in inglese,
+  in `docs/img/`: `popover.png`, `menu.png`, `failure.png`. Generati come SVG e
+  convertiti in PNG con `qlmanage` + ritaglio automatico al contenuto.
+- Repo reso **pubblico** su GitHub.
+
 ## Possibili prossimi passi
 
 - [ ] "Espelli (spegni)" oltre a "Smonta".
