@@ -180,6 +180,8 @@ installazione. Questo diario elenca ogni funzione e dove sta.
   in `docs/img/`: `popover.png`, `menu.png`, `failure.png`. Generati come SVG e
   convertiti in PNG con `qlmanage` + ritaglio automatico al contenuto.
 - Repo reso **pubblico** su GitHub.
+- Aggiunta **licenza MIT** (`LICENSE`, © 2026 Giacomo Cordisco) + sezione License nel README.
+- Impostati **descrizione** e **topic** del repo su GitHub.
 
 ## Possibili prossimi passi
 

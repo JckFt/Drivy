@@ -118,3 +118,9 @@ More detail (in Italian) lives in:
 
 > The app’s current interface is in **Italian**; the screenshots above show an
 > English mock-up of the same layout.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE) © 2026 Giacomo Cordisco.
